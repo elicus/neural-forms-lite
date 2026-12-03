@@ -942,6 +942,26 @@ prevents overflow without needing `overflow: hidden` anywhere.
   returned but not drawn yet.
 - Tests: `tests/FormViewsTest.php`.
 
+### Review + email tips notice (owner request 2026-12-03, free in Lite)
+
+- `Admin\ReviewNotice` + `modules/admin/review-notice.js`, booted from
+  `boot_admin()` with a config (id `neural_forms_lite`), activation time
+  from `Activator` (`record_activation()`, never reset) or the first admin
+  load after an update. State in option `neural_forms_lite_review_notice`
+  `{ activated, snoozed, until, done, subscribed }`, deleted on uninstall.
+- 7 days after activation, `manage_options` only, Plugins screen + `page=
+  neural-forms*` (not the deactivation page). Registers at
+  `in_admin_header` PHP_INT_MAX because `AdminPanel::
+  suppress_third_party_notices()` strips admin_notices at 1000.
+- Maybe later / X → 30 days → once more without Maybe later (X = never) →
+  never. Pure rules `is_due()` / `apply_choice()`.
+- The ONLY outgoing request is "Send me tips": admin-ajax (nonce + cap) →
+  `wp_remote_post` JSON `{ email, plugin, plugin_version, site }` to
+  `https://neuralforms.ai/wp-json/nf/v1/subscribe`, success only on
+  `200 {"ok":true}`. Disclosed in readme External Services.
+- The file is portable (config-driven); the kit for the other plugins is
+  `docs/review-notice-kit/README.md`. Tests: `tests/ReviewNoticeTest.php`.
+
 ### Drop-off analytics (1.3.0, report is Pro via `form_dropoff_analytics`)
 
 - Table `neural_forms_form_funnel` (DB 1.3.1): PK `(form_id, day, kind,

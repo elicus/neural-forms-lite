@@ -161,6 +161,14 @@ When the Akismet plugin is installed and connected on your site and you turn on 
 * Terms of Service: [https://akismet.com/tos/](https://akismet.com/tos/)
 * Privacy Policy: [https://automattic.com/privacy/](https://automattic.com/privacy/)
 
+**Neural Forms email tips**
+
+Seven days after activation, administrators see a notice offering setup tips and release news by email. Only when you click "Send me tips", the plugin sends the email address you entered, the plugin name and version and your site address to neuralforms.ai to sign you up. Nothing is sent if you don't click it.
+
+* Service URL: [https://neuralforms.ai](https://neuralforms.ai)
+* Terms of Service: [https://neuralforms.ai/terms-and-conditions/](https://neuralforms.ai/terms-and-conditions/)
+* Privacy Policy: [https://neuralforms.ai/privacy-policy/](https://neuralforms.ai/privacy-policy/)
+
 == Source Code and Build Instructions ==
 
 Neural Forms ships pre-built JavaScript and CSS files in `modules/admin/build/` so the plugin works on a clean WordPress install without a Node toolchain. The compiled/generated files are:
@@ -285,6 +293,7 @@ Full documentation is available at [neuralforms.ai/documentation](https://neural
 * Improved: Create form with Neural AI can use the new fields.
 * Changed: Switching CAPTCHA provider now asks for that provider's keys.
 * Changed: Removed the Processing health card from Settings.
+* Added: A one-time notice asking for a review, with an optional email signup for setup tips.
 
 = 1.2.0 - 2026-11-23 =
 

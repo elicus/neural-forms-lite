@@ -88,6 +88,7 @@ if ( ! function_exists( 'neural_forms_lite_uninstall' ) ) {
 		delete_option( 'neural_forms_queue_last_run' );
 		delete_option( 'neural_forms_quote_settings' );
 		delete_option( 'neural_forms_route_pointer' ); // 1.3.0 lead routing rotation
+		delete_option( 'neural_forms_lite_review_notice' ); // Review / tips notice state.
 		foreach ( (array) $wpdb->get_col( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE 'neural\\_forms\\_quote\\_seq\\_%'" ) as $nf_seq_option ) {
 			delete_option( $nf_seq_option );
 		}

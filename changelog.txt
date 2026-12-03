@@ -11,6 +11,7 @@
 * Improved: Create form with Neural AI can use the new fields.
 * Changed: Switching CAPTCHA provider now asks for that provider's keys.
 * Changed: Removed the Processing health card from Settings.
+* Added: A one-time notice asking for a review, with an optional email signup for setup tips.
 
 = 1.2.0 - 2026-11-23 =
 

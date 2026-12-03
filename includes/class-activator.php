@@ -11,6 +11,7 @@ class Activator {
 	public static function activate(): void {
 		Database::create_tables();
 		self::add_capabilities();
+		\NeuralForms\Admin\ReviewNotice::record_activation( 'neural_forms_lite' );
 		// plugins_loaded already fired when the activation hook runs, so the
 		// 'five_minutes' interval filter must be attached here or
 		// wp_schedule_event() refuses the unknown recurrence.
