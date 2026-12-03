@@ -1636,7 +1636,18 @@ adds integration actions.
   in admin / REST previews); the password goes only to `wp_insert_user()`.
 - Featured image: the File Upload attachment is switched from private to
   `inherit` + parented to the new post (the one place an upload becomes
-  public). Links back: post / user meta `_neural_forms_entry_id`, activity
+  public). Only a `private`, unattached attachment qualifies, and
+  `SubmitEndpoint::strip_client_file_values()` drops any file-field value
+  the request body supplies (top level + repeater children) before the
+  upload pass — a file value may only come from a real upload (release
+  audit 2026-12-03: a forged `{attachment_id}` used to publish any private
+  upload). Test: `tests/FileValueForgeryTest.php`.
+- Logged-in detection on submit: `PublicForms::register_assets()` prints
+  `neuralFormsPublic.api.nonce` (wp_rest) ONLY when the page is rendered for
+  a logged-in user (guest HTML stays cacheable); form-submit.js sends it as
+  `X-WP-Nonce` and retries once without it on `rest_cookie_invalid_nonce`.
+  Without it every submit looked logged out (registration of logged-in
+  visitors, post author = visitor). Links back: post / user meta `_neural_forms_entry_id`, activity
   `entry.post_created` / `entry.user_registered` (+ `_failed`). Hooks
   `neural_forms_post_created( $post_id, $entry_id, $form )`,
   `neural_forms_user_registered( $user_id, $entry_id, $form )`.

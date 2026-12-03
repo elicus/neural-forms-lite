@@ -230,7 +230,10 @@ final class PostSubmission {
 
 		$img = $data[ (string) ( $s['featured_image'] ?? '' ) ] ?? null;
 		$att = is_array( $img ) ? (int) ( $img['attachment_id'] ?? 0 ) : 0;
-		if ( $att > 0 && get_post_type( $att ) === 'attachment' && wp_attachment_is_image( $att ) ) {
+		// Only a fresh form upload qualifies: private and not attached to
+		// anything yet (never an existing media-library item).
+		if ( $att > 0 && get_post_type( $att ) === 'attachment' && wp_attachment_is_image( $att )
+			&& get_post_status( $att ) === 'private' && (int) wp_get_post_parent_id( $att ) === 0 ) {
 			// Uploads are private until the owner publishes them as this post's image.
 			wp_update_post( array( 'ID' => $att, 'post_parent' => $post_id, 'post_status' => 'inherit' ) );
 			set_post_thumbnail( $post_id, $att );

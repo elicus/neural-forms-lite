@@ -211,7 +211,7 @@ final class AccountActivation {
 			return;
 		}
 		$user_id = absint( wp_unslash( $_GET['nf_activate'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$key     = preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_GET['key'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$key     = preg_replace( '/[^A-Za-z0-9]/', '', sanitize_text_field( wp_unslash( $_GET['key'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$p       = self::pending( $user_id );
 		$result  = self::verify_link( $user_id, (string) $key );
 		if ( is_wp_error( $result ) ) {

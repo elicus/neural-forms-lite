@@ -1181,7 +1181,35 @@
 		fetchOptions.signal = controller.signal;
 		var timeoutId = setTimeout( function () { controller.abort(); }, 12000 );
 
-		fetch( endpoint, fetchOptions )
+		// Logged-in visitors get a REST nonce so the server knows who they
+		// are. A nonce from a tab left open past its lifetime is refused
+		// (403 rest_cookie_invalid_nonce): retry once without it, as a guest.
+		var restNonce = getApiNonce();
+		function post( useNonce ) {
+			var opts = { method: fetchOptions.method, body: fetchOptions.body, signal: fetchOptions.signal, credentials: 'same-origin' };
+			var headers = {};
+			if ( fetchOptions.headers ) {
+				for ( var h in fetchOptions.headers ) {
+					headers[ h ] = fetchOptions.headers[ h ];
+				}
+			}
+			if ( useNonce ) {
+				headers[ 'X-WP-Nonce' ] = restNonce;
+			}
+			opts.headers = headers;
+			return fetch( endpoint, opts ).then( function ( response ) {
+				if ( ! useNonce || response.status !== 403 ) {
+					return response;
+				}
+				return response.clone().json().then( function ( b ) {
+					return b && b.code === 'rest_cookie_invalid_nonce' ? post( false ) : response;
+				}, function () {
+					return response;
+				} );
+			} );
+		}
+
+		post( !! restNonce )
 			.then( function ( response ) {
 				var status = response.status;
 
@@ -3828,6 +3856,14 @@
 			window.neuralFormsPublic &&
 			window.neuralFormsPublic.api &&
 			window.neuralFormsPublic.api.url
+		) || '';
+	}
+
+	function getApiNonce() {
+		return (
+			window.neuralFormsPublic &&
+			window.neuralFormsPublic.api &&
+			window.neuralFormsPublic.api.nonce
 		) || '';
 	}
 

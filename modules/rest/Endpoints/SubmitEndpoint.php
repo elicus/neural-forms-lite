@@ -279,6 +279,12 @@ class SubmitEndpoint {
 			);
 		}
 
+		// A file field's value may only come from a real upload handled
+		// below. Drop anything the request body claims for it (an
+		// attachment_id / url / filename array), otherwise a visitor could
+		// point a submission at any existing attachment.
+		$raw_body = self::strip_client_file_values( $schema_fields_pre, $raw_body );
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( ! empty( $_FILES ) ) {
 			$file_result = $this->process_file_fields( $schema_fields_pre, $raw_body );
@@ -1591,6 +1597,44 @@ class SubmitEndpoint {
 	 * @param array $raw_body       Submission body (mutated + returned).
 	 * @return array|\WP_Error
 	 */
+	/**
+	 * Remove body-supplied values for file fields (top level and Repeater
+	 * children). Only process_file_fields() / process_repeater_file_fields()
+	 * may put a file value into the submission.
+	 *
+	 * @param array $schema_fields Flattened schema fields.
+	 * @param array $raw_body      Request body.
+	 * @return array
+	 */
+	public static function strip_client_file_values( array $schema_fields, array $raw_body ): array {
+		foreach ( $schema_fields as $field ) {
+			$field = (array) $field;
+			$id    = (string) ( $field['id'] ?? '' );
+			$type  = (string) ( $field['type'] ?? '' );
+			if ( $id === '' || ! array_key_exists( $id, $raw_body ) ) {
+				continue;
+			}
+			if ( $type === 'file' ) {
+				unset( $raw_body[ $id ] );
+				continue;
+			}
+			if ( $type !== 'repeater' || ! is_array( $raw_body[ $id ] ) ) {
+				continue;
+			}
+			foreach ( (array) ( $field['fields'] ?? array() ) as $child ) {
+				if ( ! is_array( $child ) || ( $child['type'] ?? '' ) !== 'file' || (string) ( $child['id'] ?? '' ) === '' ) {
+					continue;
+				}
+				foreach ( $raw_body[ $id ] as $idx => $row ) {
+					if ( is_array( $row ) ) {
+						unset( $raw_body[ $id ][ $idx ][ (string) $child['id'] ] );
+					}
+				}
+			}
+		}
+		return $raw_body;
+	}
+
 	private function process_repeater_file_fields( array $schema_fields, array $raw_body ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( empty( $_FILES ) ) {
