@@ -262,6 +262,8 @@ Full documentation is available at [neuralforms.ai/documentation](https://neural
 
 == Changelog ==
 
+= 1.3.1 - Unreleased =
+
 = 1.3.0 - 2026-12-05 =
 
 * Added: hCaptcha and invisible reCAPTCHA v3 spam protection.
