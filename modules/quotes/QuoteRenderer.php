@@ -11,6 +11,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 final class QuoteRenderer {
 
 	/**

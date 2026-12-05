@@ -8,12 +8,16 @@ use NeuralForms\Core\Logger;
 use NeuralForms\Forms\ConditionEngine;
 use NeuralForms\Forms\FormRepository;
 use NeuralForms\Forms\SchemaHelper;
+use NeuralForms\Forms\ExtraFields;
 use NeuralForms\Forms\SubmissionValidator;
 use NeuralForms\Storage\EntryRepository;
 use WP_REST_Request;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
+
+// 1.3.0 field types; loaded here too so standalone tests work without the autoloader.
+require_once dirname( __DIR__, 2 ) . '/forms/ExtraFields.php';
 
 /**
  * Public REST endpoint for form submissions.
@@ -259,7 +263,7 @@ class SubmitEndpoint {
 		// of the real cause. CONTENT_LENGTH is still set, so compare it to
 		// the server cap and report a size error up front.
 		$content_type   = (string) ( $request->get_header( 'Content-Type' ) ?? '' );
-		$content_length = (int) ( $_SERVER['CONTENT_LENGTH'] ?? 0 );
+		$content_length = isset( $_SERVER['CONTENT_LENGTH'] ) ? absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ) ) : 0;
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( empty( $_FILES ) && empty( $raw_body ) && $content_length > 0
 			&& strpos( $content_type, 'multipart/form-data' ) !== false
@@ -274,6 +278,12 @@ class SubmitEndpoint {
 				array( 'status' => 413 )
 			);
 		}
+
+		// A file field's value may only come from a real upload handled
+		// below. Drop anything the request body claims for it (an
+		// attachment_id / url / filename array), otherwise a visitor could
+		// point a submission at any existing attachment.
+		$raw_body = self::strip_client_file_values( $schema_fields_pre, $raw_body );
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( ! empty( $_FILES ) ) {
@@ -369,7 +379,7 @@ class SubmitEndpoint {
 		// 1.2.0 part B: a Calculated value is never accepted from the client;
 		// with the calculations capability locked, Product fields are not
 		// rendered and must not be accepted either (same as Matrix below).
-		$_strip_types = array( 'calculated' );
+		$_strip_types = array( 'calculated', 'html' ); // html = 1.3.0 Content block, display-only
 		if ( ! Capabilities::can( Capabilities::CALCULATIONS ) ) {
 			$_strip_types[] = 'product';
 		}
@@ -415,7 +425,17 @@ class SubmitEndpoint {
 		// Fires after body is available so filters can inspect field values.
 		// Return truthy to block with 400. Response is intentionally vague -
 		// leaking which heuristic triggered would help spammers bypass it.
-		$is_spam = apply_filters( 'neural_forms_spam_check', false, $raw_data, $form );
+		// Password values never leave this request except through
+		// `neural_forms_password_submitted`, so the filter gets a copy without them.
+		$_spam_view = $raw_data;
+		foreach ( SchemaHelper::flatten_fields( $schema_fields ) as $_f ) {
+			$_f = (array) $_f;
+			if ( ( $_f['type'] ?? '' ) === 'password' && isset( $_f['id'] ) ) {
+				unset( $_spam_view[ (string) $_f['id'] ] );
+			}
+		}
+		$is_spam = apply_filters( 'neural_forms_spam_check', false, $_spam_view, $form );
+		unset( $_spam_view );
 
 		if ( $is_spam ) {
 			return new WP_Error(
@@ -442,14 +462,56 @@ class SubmitEndpoint {
 		// sanitization removes any remaining unsafe content before storage.
 		// Null values are skipped - they represent optional absent fields and
 		// should not appear in the stored entry data blob.
+		// 1.3.0 Password fields: checked above, never stored. Kept in memory
+		// only until the entry exists, for `neural_forms_password_submitted`.
+		$_passwords = array();
+		foreach ( SchemaHelper::flatten_fields( $schema_fields ) as $_pwf ) {
+			$_pwf = (array) $_pwf;
+			$_pid = (string) ( $_pwf['id'] ?? '' );
+			if ( ( $_pwf['type'] ?? '' ) === 'password' && $_pid !== '' && is_array( $raw_data[ $_pid ] ?? null ) ) {
+				$_pw = (string) ( $raw_data[ $_pid ]['password'] ?? '' );
+				if ( $_pw !== '' ) {
+					$_passwords[ $_pid ] = $_pw;
+				}
+			}
+		}
+
 		$sanitized_data = $this->sanitize_fields( $schema_fields, $raw_data );
+
+		// 1.3.0 user registration: a taken email / username is a field
+		// error BEFORE anything is saved (no half-done submissions).
+		$_reg_check = \NeuralForms\Submissions\UserRegistration::precheck( $form, $sanitized_data );
+		if ( is_wp_error( $_reg_check ) ) {
+			return $_reg_check;
+		}
 
 		// 1.2.0 part B: authoritative totals. Computed from the SAVED form and
 		// the sanitised (post-visibility) data — posted prices/totals are
 		// never read. Stored on the entry as the pricing snapshot.
 		$_pricing = null;
 		if ( Capabilities::can( Capabilities::CALCULATIONS ) && \NeuralForms\Pricing\PriceEngine::form_has_pricing( $form ) ) {
-			$_pricing = \NeuralForms\Pricing\PriceEngine::evaluate( $form, $sanitized_data, $_hidden_ids );
+			// 1.3.0 coupon codes: the typed code is checked again here (the
+			// browser's check is only a preview). A bad code is a field error
+			// on nf_coupon, so nothing is saved and the visitor can fix it.
+			$_coupon      = null;
+			$_coupon_code = \NeuralForms\Pricing\Coupons::clean_code( $request->get_param( 'nf_coupon' ) );
+			if ( $_coupon_code !== '' ) {
+				$_coupon = \NeuralForms\Pricing\Coupons::check( $form, $_coupon_code );
+				if ( is_wp_error( $_coupon ) ) {
+					return self::coupon_error( $_coupon->get_error_code(), $_coupon->get_error_message() );
+				}
+			}
+			$_pricing = \NeuralForms\Pricing\PriceEngine::evaluate( $form, $sanitized_data, $_hidden_ids, $_coupon );
+			if ( ! empty( $_pricing['coupon_error'] ) ) {
+				return self::coupon_error(
+					'coupon_min',
+					sprintf(
+						/* translators: %s: minimum order amount */
+						__( 'Spend at least %s to use this code.', 'neural-forms-lite' ),
+						\NeuralForms\Pricing\Money::format( (int) $_pricing['coupon_error']['min'], $_pricing['currency'] )
+					)
+				);
+			}
 		}
 
 		// ' Step 8: Assemble server-side context '
@@ -470,6 +532,25 @@ class SubmitEndpoint {
 		if ( $_pricing ) {
 			$context['pricing'] = $_pricing;
 		}
+
+		// ' Step 8b: Akismet content check (1.3.0, per form) '
+		// Never blocks: spam is SAVED with status "spam" so a false positive
+		// can be recovered, and the visitor sees the normal confirmation.
+		// Forms that take a payment skip it — the gateway is its own spam
+		// barrier and a paying customer must never land in Spam unseen.
+		// Akismet errors (unreachable, bad key) let the entry through.
+		$_akismet = null;
+		if ( ( ! $_pricing || (int) ( $_pricing['due_now'] ?? 0 ) <= 0 ) && \NeuralForms\Spam\Akismet::enabled_for( $form ) ) {
+			$_akismet_request = \NeuralForms\Spam\Akismet::build_request( $schema_fields, $sanitized_data, \NeuralForms\Spam\Akismet::environment( $ip, $context['page_url'] ) );
+			$_akismet_verdict = \NeuralForms\Spam\Akismet::check( $_akismet_request );
+			if ( $_akismet_verdict !== \NeuralForms\Spam\Akismet::ERROR ) {
+				$_akismet = array( 'request' => $_akismet_request, 'verdict' => $_akismet_verdict );
+				if ( $_akismet_verdict === \NeuralForms\Spam\Akismet::SPAM ) {
+					$context['status'] = 'spam';
+				}
+			}
+		}
+		$_is_akismet_spam = $_akismet && $_akismet['verdict'] === \NeuralForms\Spam\Akismet::SPAM;
 
 		// ' Step 9: Persist '
 		// EntryRepository::create() already logs the raw DB error internally.
@@ -501,9 +582,61 @@ class SubmitEndpoint {
 		// * Debugging does not require tailing server error logs.
 		// The neural_forms_logs and neural_forms_queue tables already exist for this purpose.
 
+		// Akismet: keep the request on the entry timeline so an inbox
+		// Spam / Not spam click can be reported back. Privacy mode keeps the
+		// visitor's IP and browser out of storage here too.
+		if ( $_akismet ) {
+			$_stored_request = $_akismet['request'];
+			if ( $privacy_mode ) {
+				unset( $_stored_request['user_ip'], $_stored_request['user_agent'] );
+			}
+			\NeuralForms\Spam\Akismet::remember( (int) $entry_id, $_stored_request, $_akismet['verdict'] );
+		}
+
+		// Akismet spam: stored for review only. No emails, AI, workflows or
+		// integrations run for it; restoring it from Spam does not replay them.
+		if ( $_is_akismet_spam ) {
+			/**
+			 * Fires when a new submission was saved straight into Spam.
+			 *
+			 * @param int    $entry_id
+			 * @param int    $form_id
+			 * @param string $source   'akismet'
+			 */
+			do_action( 'neural_forms_entry_spam_detected', $entry_id, $form_id, 'akismet' );
+		}
+
 		// Canonical "submission happened" event.
 		// Listeners: CRM sync, webhook triggers, custom logging.
-		do_action( 'neural_forms_entry_created', $entry_id, $form_id, $sanitized_data );
+		if ( ! $_is_akismet_spam ) {
+			do_action( 'neural_forms_entry_created', $entry_id, $form_id, $sanitized_data );
+		}
+
+		// 1.3.0 front-end submissions (Pro): register the visitor, then create
+		// the post (authored by the new account when both are on). Never for spam.
+		$_new_user_id = 0;
+		if ( ! $_is_akismet_spam ) {
+			$_new_user_id = \NeuralForms\Submissions\UserRegistration::register( (int) $entry_id, $form, $sanitized_data, $_passwords );
+			\NeuralForms\Submissions\PostSubmission::create( (int) $entry_id, $form, $sanitized_data, $_new_user_id > 0 ? $_new_user_id : get_current_user_id() );
+		}
+
+		// 1.3.0 Password fields are never stored. Developers who need the
+		// value (e.g. to create a user account) get it once, here.
+		if ( ! $_is_akismet_spam ) {
+			foreach ( $_passwords as $_pid => $_pw ) {
+				/**
+				 * Fires once per filled Password field after the entry is saved.
+				 * The password is not stored anywhere by Neural Forms.
+				 *
+				 * @param string $password Plain text, as typed.
+				 * @param string $field_id
+				 * @param int    $entry_id
+				 * @param int    $form_id
+				 */
+				do_action( 'neural_forms_password_submitted', $_pw, $_pid, $entry_id, $form_id );
+			}
+		}
+		unset( $_passwords, $_pw );
 
 		// Notification layer (email, Slack, etc.).
 		// Receives $form so listeners can read form name and notification settings.
@@ -518,7 +651,7 @@ class SubmitEndpoint {
 			&& \NeuralForms\Core\Config::get( 'ai_spam_enabled' )
 			&& \NeuralForms\Core\Config::get( 'email_skip_spam_notifications' );
 
-		if ( ! $defer_notifications ) {
+		if ( ! $defer_notifications && ! $_is_akismet_spam ) {
 			do_action( 'neural_forms_send_notifications', $entry_id, $form_id, $form );
 		}
 
@@ -526,13 +659,20 @@ class SubmitEndpoint {
 		// Intentionally last - depends on the entry existing (neural_forms_entry_created)
 		// and notification config being available (neural_forms_send_notifications).
 		// Listener must insert a row into neural_forms_queue, not call the AI API inline.
-		do_action( 'neural_forms_queue_ai_processing', $entry_id, $form_id );
+		if ( ! $_is_akismet_spam ) {
+			do_action( 'neural_forms_queue_ai_processing', $entry_id, $form_id );
+		}
 
 		// ' Step 11: Success response '
 		$body = array(
 			'success'  => true,
 			'entry_id' => $entry_id,
 		);
+
+		$_account_pending = $_new_user_id > 0 ? \NeuralForms\Submissions\AccountActivation::pending( $_new_user_id ) : null;
+		if ( $_new_user_id > 0 ) {
+			$body['account'] = array( 'created' => true, 'logged_in' => get_current_user_id() === $_new_user_id, 'pending' => $_account_pending ? $_account_pending['mode'] : false );
+		}
 
 		// 1.2.0 part B: totals for the confirmation (never trusted back).
 		if ( $_pricing ) {
@@ -568,6 +708,19 @@ class SubmitEndpoint {
 			} elseif ( is_wp_error( $_checkout ) ) {
 				$body['payment_error'] = __( 'The payment step could not be started. Your submission was saved and we will contact you.', 'neural-forms-lite' );
 			}
+		}
+
+		// 1.3.0: a held account tells the visitor what happens next (unless
+		// a redirect, e.g. a payment checkout, already takes them elsewhere).
+		if ( $_account_pending && ( ( $body['outcome']['mode'] ?? '' ) !== 'redirect' ) ) {
+			$_reg_settings = $form['settings']['register_user'] ?? array();
+			$_pending_text = (string) ( $_reg_settings['pending_message'] ?? '' );
+			if ( $_pending_text === '' ) {
+				$_pending_text = $_account_pending['mode'] === 'admin'
+					? __( 'Thanks! Your account will be active as soon as it has been approved. We will email you.', 'neural-forms-lite' )
+					: __( 'Thanks! Please check your email and click the link to activate your account.', 'neural-forms-lite' );
+			}
+			$body['outcome'] = array( 'mode' => 'message', 'message' => esc_html( $_pending_text ), 'url' => '' );
 		}
 
 		// Poll Phase 3: piggyback poll results on the submit response so
@@ -1056,7 +1209,14 @@ class SubmitEndpoint {
 				continue;
 			}
 
-			$sanitized[ $field_id ] = $this->sanitize_value( $value, $field );
+			$clean = $this->sanitize_value( $value, $field );
+
+			// 1.3.0 types: null = nothing to store (empty parts, password).
+			if ( null === $clean && ExtraFields::handles( (string) ( $field['type'] ?? '' ) ) ) {
+				continue;
+			}
+
+			$sanitized[ $field_id ] = $clean;
 		}
 
 		return $sanitized;
@@ -1127,6 +1287,19 @@ class SubmitEndpoint {
 
 			case 'product':
 				return $this->sanitize_product( $value, $field );
+
+			// 1.3.0
+			case 'name':
+			case 'address':
+			case 'time':
+				return ExtraFields::sanitize( $field, $value );
+
+			case 'password':
+			case 'html':
+				return null; // never stored
+
+			case 'signature':
+				return is_string( $value ) && $value !== '' ? $this->store_signature( $value, $field ) : null;
 
 			case 'matrix':
 				// Stored shape mirrors what the validator accepted:
@@ -1424,6 +1597,44 @@ class SubmitEndpoint {
 	 * @param array $raw_body       Submission body (mutated + returned).
 	 * @return array|\WP_Error
 	 */
+	/**
+	 * Remove body-supplied values for file fields (top level and Repeater
+	 * children). Only process_file_fields() / process_repeater_file_fields()
+	 * may put a file value into the submission.
+	 *
+	 * @param array $schema_fields Flattened schema fields.
+	 * @param array $raw_body      Request body.
+	 * @return array
+	 */
+	public static function strip_client_file_values( array $schema_fields, array $raw_body ): array {
+		foreach ( $schema_fields as $field ) {
+			$field = (array) $field;
+			$id    = (string) ( $field['id'] ?? '' );
+			$type  = (string) ( $field['type'] ?? '' );
+			if ( $id === '' || ! array_key_exists( $id, $raw_body ) ) {
+				continue;
+			}
+			if ( $type === 'file' ) {
+				unset( $raw_body[ $id ] );
+				continue;
+			}
+			if ( $type !== 'repeater' || ! is_array( $raw_body[ $id ] ) ) {
+				continue;
+			}
+			foreach ( (array) ( $field['fields'] ?? array() ) as $child ) {
+				if ( ! is_array( $child ) || ( $child['type'] ?? '' ) !== 'file' || (string) ( $child['id'] ?? '' ) === '' ) {
+					continue;
+				}
+				foreach ( $raw_body[ $id ] as $idx => $row ) {
+					if ( is_array( $row ) ) {
+						unset( $raw_body[ $id ][ $idx ][ (string) $child['id'] ] );
+					}
+				}
+			}
+		}
+		return $raw_body;
+	}
+
 	private function process_repeater_file_fields( array $schema_fields, array $raw_body ) {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( empty( $_FILES ) ) {
@@ -1746,6 +1957,48 @@ class SubmitEndpoint {
 			'filename'      => sanitize_file_name( (string) $file_info['name'] ),
 			'mime_type'     => $upload['type'],
 			'size'          => (int) filesize( $upload['file'] ),
+		);
+	}
+
+	/**
+	 * 1.3.0 Signature: save the drawn PNG as a PRIVATE attachment (same rule
+	 * as uploads) under a random name, and return file-style metadata so the
+	 * inbox, emails and CSV show it like an upload. Null on failure (logged).
+	 */
+	private function store_signature( string $data_url, array $field ): ?array {
+		$bin = ExtraFields::decode_signature( $data_url );
+		if ( null === $bin ) {
+			return null;
+		}
+		if ( ! function_exists( 'wp_generate_attachment_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
+		$name   = 'signature-' . strtolower( wp_generate_password( 24, false ) ) . '.png';
+		$upload = wp_upload_bits( $name, null, $bin );
+		if ( ! empty( $upload['error'] ) ) {
+			Logger::file( 'upload', 'error', sprintf( 'Signature for "%s" could not be saved: %s', (string) ( $field['id'] ?? '' ), $upload['error'] ) );
+			return null;
+		}
+		$attachment_id = wp_insert_attachment(
+			array(
+				'post_mime_type' => 'image/png',
+				'post_title'     => $name,
+				'post_content'   => '',
+				'post_status'    => 'private',
+			),
+			$upload['file']
+		);
+		if ( is_wp_error( $attachment_id ) || ! $attachment_id ) {
+			Logger::file( 'upload', 'error', sprintf( 'Signature attachment for "%s" failed.', (string) ( $field['id'] ?? '' ) ) );
+			return null;
+		}
+		wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
+		return array(
+			'attachment_id' => (int) $attachment_id,
+			'url'           => (string) $upload['url'],
+			'filename'      => 'signature.png',
+			'mime_type'     => 'image/png',
+			'size'          => strlen( $bin ),
 		);
 	}
 
@@ -2218,7 +2471,7 @@ class SubmitEndpoint {
 	private function get_submission_params( WP_REST_Request $request ): array {
 		$content_type = $request->get_header( 'Content-Type' ) ?? '';
 
-		if ( str_contains( $content_type, 'multipart/form-data' ) ) {
+		if ( false !== strpos( $content_type, 'multipart/form-data' ) ) {
 			// For multipart requests, WordPress parses text fields into body params.
 			// File fields arrive separately in $_FILES.
 			return $request->get_body_params() ?? array();
@@ -2261,6 +2514,15 @@ class SubmitEndpoint {
 	 *
 	 * @return string  IPv4 or IPv6 address, or empty string if REMOTE_ADDR is unavailable.
 	 */
+	/** 422 shaped like any field error, on the coupon box (field id nf_coupon). */
+	private static function coupon_error( string $code, string $message ): WP_Error {
+		return new WP_Error(
+			'invalid_submission',
+			__( 'The submission contains errors. Please check the fields below.', 'neural-forms-lite' ),
+			array( 'status' => 422, 'fields' => array( 'nf_coupon' => array( array( 'code' => $code, 'message' => $message ) ) ) )
+		);
+	}
+
 	public function resolve_ip(): string {
 		$remote = isset( $_SERVER['REMOTE_ADDR'] )
 			? trim( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) )

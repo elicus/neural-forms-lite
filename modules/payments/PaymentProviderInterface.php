@@ -12,6 +12,8 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 interface PaymentProviderInterface {
 
 	/** Stable id used in settings, rows and routes: `stripe`, `paypal`. */

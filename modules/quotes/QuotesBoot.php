@@ -6,6 +6,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 final class QuotesBoot {
 
 	const EXPIRE_HOOK = 'neural_forms_quote_expire';

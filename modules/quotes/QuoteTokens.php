@@ -13,6 +13,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 final class QuoteTokens {
 
 	/** 32 random bytes as hex — stored on the quote row. */
@@ -20,7 +22,7 @@ final class QuoteTokens {
 		try {
 			return bin2hex( random_bytes( 32 ) );
 		} catch ( \Throwable $e ) {
-			return hash( 'sha256', uniqid( (string) mt_rand(), true ) . microtime( true ) );
+			return hash( 'sha256', uniqid( (string) wp_rand(), true ) . microtime( true ) );
 		}
 	}
 

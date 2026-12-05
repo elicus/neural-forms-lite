@@ -125,13 +125,19 @@ class PublicForms {
 		//
 		// Example output:
 		// window.neuralFormsPublic = {"api":{"url":"https://example.com/wp-json/neural-forms/v1/"}};
+		// The REST nonce is printed only for logged-in visitors (pages that
+		// caches don't serve), so the submit sees who is logged in: needed
+		// for "never register a logged-in visitor" and post authorship.
+		// Logged-out HTML stays identical and cacheable.
+		$public_api = array( 'url' => rest_url( \NeuralForms\Rest\RestAPI::NAMESPACE ) );
+		if ( is_user_logged_in() ) {
+			$public_api['nonce'] = wp_create_nonce( 'wp_rest' );
+		}
 		wp_add_inline_script(
 			'neural-forms-form-submit',
 			'window.neuralFormsPublic = ' . wp_json_encode(
 				array(
-					'api' => array(
-						'url' => rest_url( \NeuralForms\Rest\RestAPI::NAMESPACE ),
-					),
+					'api' => $public_api,
 				)
 			) . ';',
 			'before'

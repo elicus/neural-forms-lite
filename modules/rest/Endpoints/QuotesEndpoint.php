@@ -25,6 +25,8 @@
 
 namespace NeuralForms\Rest\Endpoints;
 
+defined( 'ABSPATH' ) || exit;
+
 use NeuralForms\Core\Capabilities;
 use NeuralForms\Quotes\QuotePdf;
 use NeuralForms\Quotes\QuoteRenderer;

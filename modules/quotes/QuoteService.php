@@ -19,6 +19,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 use NeuralForms\Forms\FormRepository;
 use NeuralForms\Notifications\NotificationService;
 use NeuralForms\Storage\EntryActivity;
@@ -257,7 +259,8 @@ final class QuoteService {
 			if ( $tmp ) {
 				$named = dirname( $tmp ) . '/' . QuoteRenderer::filename( $quote );
 				// Use the real filename when the temp dir allows it so the attachment is named after the quote.
-				if ( ! file_exists( $named ) && @rename( $tmp, $named ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				if ( ! file_exists( $named ) ) {
+					wp_delete_file( $tmp );
 					$tmp = $named;
 				}
 				file_put_contents( $tmp, $pdf ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents

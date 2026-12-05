@@ -97,7 +97,8 @@ final class WorkflowRunRepository {
 		if ( $runs ) {
 			$ids          = array_map( static function ( $r ) { return (int) $r['id']; }, $runs );
 			$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
-			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			// $placeholders is only %d markers, one per id passed after the table name.
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$acts = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE run_id IN ({$placeholders}) ORDER BY run_id DESC, position ASC", self::actions_table(), ...$ids ), ARRAY_A );
 			$by   = array();
 			foreach ( (array) $acts as $a ) {

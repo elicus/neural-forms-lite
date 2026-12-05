@@ -8,6 +8,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 final class QuotePdf {
 
 	public static function available(): bool {
@@ -72,8 +74,8 @@ final class QuotePdf {
 				}
 			}
 		}
-		if ( null === $bytes && function_exists( 'wp_remote_get' ) ) {
-			$res = wp_remote_get( $url, array( 'timeout' => 8, 'limit_response_size' => 2097152 ) );
+		if ( null === $bytes && function_exists( 'wp_safe_remote_get' ) ) {
+			$res = wp_safe_remote_get( $url, array( 'timeout' => 8, 'limit_response_size' => 2097152 ) ); // refuses local / internal addresses
 			if ( ! is_wp_error( $res ) && (int) wp_remote_retrieve_response_code( $res ) === 200 ) {
 				$bytes = (string) wp_remote_retrieve_body( $res );
 				$type  = (string) wp_remote_retrieve_header( $res, 'content-type' );

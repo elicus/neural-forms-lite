@@ -925,6 +925,116 @@
    Populated and un-hidden by form-submit.js.
  */
 
+/*
+   Entry preview (1.3.0) - summary of answers on the last step of a
+   multi-step form. Filled by form-submit.js renderEntryReview().
+ */
+.neural-forms-form__review {
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--neural-forms-border);
+    border-radius: var(--neural-forms-radius);
+    background-color: var(--neural-forms-field-bg);
+}
+
+.neural-forms-form__review[hidden] {
+    display: none;
+}
+
+.neural-forms-form .neural-forms-form__review-title {
+    margin: 0 0 0.25rem;
+    padding: 0;
+    font-size: 1.0625rem;
+    line-height: 1.3;
+}
+
+.neural-forms-form__review-intro {
+    margin: 0 0 0.75rem;
+    font-size: 0.875rem;
+    opacity: 0.75;
+}
+
+.neural-forms-form__review-group {
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--neural-forms-border);
+}
+
+.neural-forms-form__review-group:last-child {
+    padding-bottom: 0;
+}
+
+.neural-forms-form__review-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+}
+
+.neural-forms-form .neural-forms-form__review-step {
+    margin: 0;
+    padding: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.neural-forms-form .neural-forms-form__review-edit {
+    flex: none;
+    margin: 0;
+    padding: 0.125rem 0.25rem;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--neural-forms-accent);
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.neural-forms-form .neural-forms-form__review-edit:hover,
+.neural-forms-form .neural-forms-form__review-edit:focus-visible {
+    text-decoration: none;
+}
+
+.neural-forms-form__review-list {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 0.375rem 1rem;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.neural-forms-form__review-list dt {
+    margin: 0;
+    opacity: 0.75;
+}
+
+.neural-forms-form__review-list dd {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.neural-forms-form__review-empty {
+    margin: 0;
+    font-size: 0.875rem;
+    opacity: 0.6;
+}
+
+@media (max-width: 480px) {
+    .neural-forms-form__review-list {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.125rem;
+    }
+
+    .neural-forms-form__review-list dd {
+        margin-bottom: 0.5rem;
+    }
+}
+
 .neural-forms-form__global-error {
     margin: 0 0 1rem;
     padding: 0.625rem 0.875rem;
@@ -949,6 +1059,15 @@
     border-radius: var(--neural-forms-radius);
     background-color: var(--neural-forms-success-bg);
     color: var(--neural-forms-success-text);
+}
+
+/* 1.3.0: shown instead of a registration form to people already logged in. */
+.neural-forms-form__notice--logged-in {
+    padding: 1rem 1.25rem;
+    border: 1px solid #d0d7de;
+    border-radius: 8px;
+    background-color: #f6f8fa;
+    color: inherit;
 }
 
 /* Reset any theme paragraph margins inside the success box. */
@@ -1085,6 +1204,12 @@
 .neural-forms-form__captcha {
     margin-top: 16px;
     margin-bottom: 16px;
+}
+
+/* reCAPTCHA v3 is invisible: the div only carries data for form-submit.js
+   (Google shows its own badge in the page corner). */
+.neural-forms-form__captcha--invisible {
+    display: none;
 }
 
 
@@ -2127,3 +2252,256 @@ fieldset[data-wp-component="BorderControl"] + .components-base-control {
 .neural-forms-form__totals-row--remaining { opacity: 0.75; font-size: 0.9em; }
 .neural-forms-form__totals-row[hidden] { display: none; }
 .neural-forms-product__notice { font-size: 0.85em; opacity: 0.7; }
+
+/*
+   1.3.0: Name / Address parts, Password, Signature, Content block
+ */
+
+.neural-forms-form__parts-group {
+    border: none;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.neural-forms-form__parts {
+    display: grid;
+    grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+    gap: 0.75rem 1rem;
+}
+
+.neural-forms-form__parts--name:has( .neural-forms-form__part--middle ) {
+    grid-template-columns: repeat( 3, minmax( 0, 1fr ) );
+}
+
+.neural-forms-form__part--line1,
+.neural-forms-form__part--line2 {
+    grid-column: 1 / -1;
+}
+
+.neural-forms-form__sublabel {
+    display: block;
+    margin: 0.25rem 0 0;
+    color: #6b7280;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+}
+
+.neural-forms-form__part--confirm {
+    margin-top: 0.75rem;
+}
+
+.neural-forms-form__signature-pad {
+    display: block;
+    width: 100%;
+    height: 180px;
+    color: var(--neural-forms-text);
+    background-color: var(--neural-forms-field-bg);
+    border: var(--neural-forms-border-width) dashed var(--neural-forms-border);
+    border-radius: var(--neural-forms-radius);
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.neural-forms-form__field--has-error .neural-forms-form__signature-pad {
+    border-color: var(--neural-forms-border-error);
+}
+
+.neural-forms-form__signature-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.25rem;
+}
+
+.neural-forms-form .neural-forms-form__signature-clear {
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: none;
+    color: var(--neural-forms-accent);
+    font: inherit;
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.neural-forms-form__content-block {
+    margin-bottom: var(--neural-forms-field-gap);
+    color: var(--neural-forms-text);
+    line-height: 1.6;
+}
+
+.neural-forms-form__content-block > :first-child { margin-top: 0; }
+.neural-forms-form__content-block > :last-child { margin-bottom: 0; }
+
+@media ( max-width: 480px ) {
+    .neural-forms-form__parts,
+    .neural-forms-form__parts--name:has( .neural-forms-form__part--middle ) {
+        grid-template-columns: minmax( 0, 1fr );
+    }
+}
+
+/* ── Conversational forms (1.3.0, Pro) ───────────────────────────────────
+   One question per screen. The screens are ordinary steps
+   (Conversational::expand()), so this only restyles them. Selectors sit
+   inside :where() so the block Style tab and themes still win. */
+
+:where(.neural-forms-form--conversational) .neural-forms-form__step {
+    border-top: 0;
+    min-height: 260px;
+    padding: 24px 0 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+:where(.neural-forms-form--conversational) .neural-forms-form__step-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin: 0 0 6px;
+}
+
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body > .neural-forms-form__field > .neural-forms-form__label,
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body > .neural-forms-form__field legend.neural-forms-form__label,
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body > .neural-forms-form__section .neural-forms-form__section-title {
+    font-size: 1.375rem;
+    line-height: 1.35;
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__input,
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__select,
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__textarea {
+    font-size: 1.125rem;
+}
+
+/* Question number: "3 →" before the question. */
+.neural-forms-form__cv-num {
+    display: none;
+}
+.neural-forms-form[data-cv-numbers="1"] .neural-forms-form__cv-num:not(:empty) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--neural-forms-accent);
+    margin-bottom: 6px;
+}
+.neural-forms-form[data-cv-numbers="1"] .neural-forms-form__cv-num:not(:empty)::after {
+    content: "\2192";
+}
+
+/* Choices as large tappable rows with A / B / C keys. */
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__radio-option,
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__checkbox-option {
+    position: relative;
+    max-width: 480px;
+    margin-bottom: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--neural-forms-border);
+    border-radius: var(--neural-forms-radius);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__radio-option:hover,
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__checkbox-option:hover,
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__radio-option:has(input:checked),
+:where(.neural-forms-form--conversational) .neural-forms-form__step-body .neural-forms-form__checkbox-option:has(input:checked) {
+    border-color: var(--neural-forms-accent);
+}
+.neural-forms-form--conversational label[data-cv-key]::before {
+    content: attr(data-cv-key);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5em;
+    height: 1.5em;
+    margin-right: 8px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font-size: 0.75em;
+    font-weight: 600;
+    opacity: 0.75;
+}
+.neural-forms-form--conversational label[data-cv-key] {
+    cursor: pointer;
+}
+
+/* "press Enter ↵" under the buttons. Hidden on touch screens. */
+.neural-forms-form__cv-hint {
+    flex: 1 0 100%;
+    margin: 0;
+    font-size: 0.8125rem;
+    opacity: 0.65;
+}
+.neural-forms-form__cv-hint kbd {
+    font: inherit;
+    font-weight: 600;
+    padding: 0 4px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+}
+@media (hover: none) {
+    .neural-forms-form__cv-hint {
+        display: none;
+    }
+}
+
+/* Final review screen: the panel IS the screen. */
+:where(.neural-forms-form--conversational) .neural-forms-form__step[data-cv-kind="review"] {
+    min-height: 0;
+    padding: 0;
+}
+.neural-forms-form__review-group--flat .neural-forms-form__review-value,
+.neural-forms-form__review-group--flat .neural-forms-form__review-empty {
+    margin: 2px 0 0;
+    white-space: pre-line;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.neural-forms-form--conversational) .neural-forms-form__radio-option,
+    :where(.neural-forms-form--conversational) .neural-forms-form__checkbox-option {
+        transition: none;
+    }
+}
+
+/* ── Coupon box (1.3.0) ─────────────────────────────────────────────────── */
+.neural-forms-form__coupon {
+    margin-top: var(--neural-forms-field-gap);
+}
+.neural-forms-form__coupon-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+.neural-forms-form__coupon-row .neural-forms-form__coupon-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-transform: uppercase;
+}
+.neural-forms-form__coupon-input[readonly] {
+    background: var(--neural-forms-disabled-bg);
+}
+.neural-forms-form__coupon-apply {
+    flex: 0 0 auto;
+}
+.neural-forms-form__coupon-remove {
+    flex: 0 0 auto;
+    background: none;
+    border: 0;
+    padding: 0 4px;
+    color: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.neural-forms-form__coupon-status {
+    margin: 6px 0 0;
+    font-size: 0.875rem;
+    color: var(--neural-forms-success-text);
+}

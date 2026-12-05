@@ -956,6 +956,9 @@ class TemplateLibrary {
 			array(
 				'timeout'     => self::REQUEST_TIMEOUT,
 				'redirection' => 2,
+				// WordPress's default user agent carries the site address; the
+				// template library needs nothing about the site.
+				'user-agent'  => 'NeuralForms',
 				'headers'     => array(
 					'Accept' => 'application/json',
 				),

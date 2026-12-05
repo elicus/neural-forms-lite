@@ -5,6 +5,8 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 final class PaymentRepository {
 
 	public static function table(): string {
@@ -139,7 +141,8 @@ final class PaymentRepository {
 		}
 		$values[] = $id;
 		$values[] = $from_status;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared
+		// SET is built from %s / %d pairs + the two WHERE values, all in $values; the sniff cannot count them.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		$r = $wpdb->query( $wpdb->prepare( 'UPDATE ' . self::table() . ' SET ' . implode( ', ', $set ) . ' WHERE id = %d AND status = %s', $values ) );
 		return false !== $r && $r > 0;
 	}
@@ -214,7 +217,8 @@ final class PaymentRepository {
 		$page     = max( 1, (int) ( $args['page'] ?? 1 ) );
 		$sql      = 'WHERE ' . implode( ' AND ', $where );
 		$table    = self::table();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
+		// $table is our own table name, $sql only holds %s / %d placeholders whose values are in $values.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 		$total = (int) $wpdb->get_var( $values ? $wpdb->prepare( "SELECT COUNT(*) FROM {$table} {$sql}", $values ) : "SELECT COUNT(*) FROM {$table} {$sql}" );
 		$q     = "SELECT * FROM {$table} {$sql} ORDER BY id DESC LIMIT %d OFFSET %d";
 		$rows  = $wpdb->get_results( $wpdb->prepare( $q, array_merge( $values, array( $per_page, ( $page - 1 ) * $per_page ) ) ), ARRAY_A );

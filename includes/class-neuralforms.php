@@ -49,6 +49,8 @@ final class NeuralForms {
 		$this->boot_ai();
 		$this->boot_notifications();
 		\NeuralForms\Privacy\PrivacyTools::register();
+		// 1.3.0 held form registrations (email confirmation / admin approval).
+		\NeuralForms\Submissions\AccountActivation::boot();
 
 		/**
 		 * Fires once Lite has finished booting all built-in modules.
@@ -120,6 +122,9 @@ final class NeuralForms {
 		// 1.2.0 part B: quotes (expiry cron + raw HTML / PDF serving).
 		\NeuralForms\Quotes\QuotesBoot::boot();
 		\NeuralForms\Payments\PaymentsBoot::boot();
+
+		// 1.3.0: report inbox Spam / Not spam corrections back to Akismet.
+		add_action( 'neural_forms_entry_status_changed', array( \NeuralForms\Spam\Akismet::class, 'on_status_changed' ), 10, 3 );
 
 		// Log cleanup: daily cron to prune old DB rows and log files.
 		add_action( 'neural_forms_log_cleanup', array( \NeuralForms\Core\Logger::class, 'cleanup' ) );

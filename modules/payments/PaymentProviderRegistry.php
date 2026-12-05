@@ -6,6 +6,8 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 final class PaymentProviderRegistry {
 
 	/** @var array<string,PaymentProviderInterface>|null */

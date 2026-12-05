@@ -150,7 +150,8 @@ final class WorkflowEngine {
 			return;
 		}
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		// OVERDUE_WHERE is a constant SQL fragment with no input in it.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT id, form_id, follow_up_due FROM %i WHERE ' . EntryRepository::OVERDUE_WHERE . ' AND follow_up_overdue_sent = 0 ORDER BY follow_up_due ASC LIMIT 200',
@@ -158,6 +159,7 @@ final class WorkflowEngine {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared
 		foreach ( (array) $rows as $row ) {
 			$entry_id = (int) $row['id'];
 			// Mark first so a crash mid-loop cannot alert twice.

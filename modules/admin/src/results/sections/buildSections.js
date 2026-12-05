@@ -30,6 +30,7 @@ import PollAnalyticsSection from './PollAnalyticsSection';
 import QuizAnalyticsSection from './QuizAnalyticsSection';
 import PagePerformanceSection from './PagePerformanceSection';
 import PaymentAnalyticsSection from './PaymentAnalyticsSection';
+import DropoffSection from './DropoffSection';
 import FutureInsightsSection from './FutureInsightsSection';
 
 /**
@@ -83,7 +84,7 @@ export function normaliseAnalytics( { selectedForm, selectedId, data, quizData }
 /**
  * Build the ordered descriptor list. Order here IS the rendered order.
  *
- * @param {object} ctx { selectedId, selectedForm, data, quizData, quizError }
+ * @param {object} ctx { selectedId, selectedForm, data, quizData, quizError, viewsData }
  * @return {Array<object>} descriptors
  */
 export default function buildSections( ctx ) {
@@ -101,8 +102,8 @@ export default function buildSections( ctx ) {
 		isAvailable: true,
 		isEmpty:     false,
 		chrome:      false,
-		data:        { data: ctx.data, quiz: ctx.quizData, selectedForm: ctx.selectedForm },
-		render:      ( d ) => <OverviewCards data={ d.data } quiz={ d.quiz } selectedForm={ d.selectedForm } />,
+		data:        { data: ctx.data, quiz: ctx.quizData, selectedForm: ctx.selectedForm, views: ctx.viewsData },
+		render:      ( d ) => <OverviewCards data={ d.data } quiz={ d.quiz } selectedForm={ d.selectedForm } views={ d.views } />,
 	} );
 
 	// 1b. Payments — Pro analytics for forms that take payments. Sits
@@ -116,6 +117,18 @@ export default function buildSections( ctx ) {
 		chrome:      false, // Component renders its own card chrome.
 		data:        { formId: a.form.id },
 		render:      ( d ) => <PaymentAnalyticsSection formId={ d.formId } />,
+	} );
+
+	// 1c. Drop-off — Pro analytics: where visitors quit (funnel + last
+	//     field touched). Right after the Views / Conversion cards it
+	//     explains. Upsell card when locked.
+	descriptors.push( {
+		id:          'dropoff',
+		isAvailable: a.form.id > 0,
+		isEmpty:     false,
+		chrome:      false, // Component renders its own card chrome.
+		data:        { formId: a.form.id },
+		render:      ( d ) => <DropoffSection formId={ d.formId } />,
 	} );
 
 	// 2. Submission Analytics — for simple forms only, this is the

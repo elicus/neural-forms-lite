@@ -95,6 +95,11 @@ class AdminPanel {
 		}
 		remove_all_actions( 'admin_notices' );
 		remove_all_actions( 'all_admin_notices' );
+		// The shared Elicus sign-up / review notice (includes/elicus-notices)
+		// is ours and is meant for exactly these screens, so it stays.
+		if ( class_exists( 'Elicus_Notices' ) ) {
+			add_action( 'admin_notices', array( 'Elicus_Notices', 'admin_notices' ) );
+		}
 	}
 
 	// Menus
@@ -283,6 +288,8 @@ class AdminPanel {
 	public static function render_page(): void {
 		?>
 		<div class="wrap">
+			<?php // WordPress moves admin notices to just after this; without it they land under the React page title. ?>
+			<hr class="wp-header-end">
 			<div id="neural-forms-app"></div>
 		</div>
 		<?php
@@ -298,6 +305,8 @@ class AdminPanel {
 		$bundle_missing = ! file_exists( NEURAL_FORMS_PATH . 'modules/admin/build/results.js' );
 		?>
 		<div class="wrap">
+			<?php // WordPress moves admin notices to just after this; without it they land under the React page title. ?>
+			<hr class="wp-header-end">
 			<?php if ( $bundle_missing ) : ?>
 				<div class="notice notice-warning"><p>
 					<strong><?php esc_html_e( 'Neural Forms: Results bundle not built.', 'neural-forms-lite' ); ?></strong>
@@ -3170,6 +3179,21 @@ CSS;
 				// Host upload cap in MB (wp_max_upload_size) — the builder's
 				// File Upload "Maximum file size" control shows + caps to it.
 				'maxUploadMb'         => function_exists( 'wp_max_upload_size' ) ? round( wp_max_upload_size() / 1048576, 1 ) : 0,
+				// 1.3.0 Address field: default-country dropdown in the builder.
+				'countries'           => \NeuralForms\Forms\Countries::all(),
+				// 1.3.0 lead scoring: AI score at or above this = hot lead.
+				'hotLeadScore'        => \NeuralForms\Workflows\LeadRouting::hot_score(),
+				'frontendSubmissions' => array(
+					'postTypes' => \NeuralForms\Submissions\PostSubmission::post_types(),
+					'roles'     => \NeuralForms\Submissions\UserRegistration::safe_roles(),
+					'authors'   => array_map(
+						static function ( $u ) {
+							return array( 'id' => (int) $u->ID, 'name' => (string) $u->display_name );
+						},
+						get_users( array( 'capability' => 'edit_posts', 'number' => 100, 'fields' => array( 'ID', 'display_name' ), 'orderby' => 'display_name' ) )
+					),
+					'currentUser' => get_current_user_id(),
+				),
 				'aiSpam'         => array(
 					'enabled'   => (bool) \NeuralForms\Core\Config::get( 'ai_spam_enabled' ),
 					'mode'      => (string) \NeuralForms\Core\Config::get( 'ai_spam_mode' ),
@@ -3197,6 +3221,13 @@ CSS;
 			'captcha'   => array(
 				'configured'  => \NeuralForms\Captcha\CaptchaManager::is_configured(),
 				'settingsUrl' => esc_url_raw( admin_url( 'admin.php?page=neural-forms-settings' ) ),
+			),
+
+			// 1.3.0: per-form Akismet check needs the Akismet plugin connected.
+			'akismet'   => array(
+				'available' => \NeuralForms\Spam\Akismet::available(),
+				'installed' => class_exists( '\\Akismet' ),
+				'pluginUrl' => esc_url_raw( admin_url( class_exists( '\\Akismet' ) ? 'options-general.php?page=akismet-key-config' : 'plugin-install.php?s=akismet&tab=search&type=term' ) ),
 			),
 
 			'migration' => array(
