@@ -11,6 +11,8 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 use NeuralForms\Pricing\Money;
 use NeuralForms\Quotes\QuoteRenderer;
 

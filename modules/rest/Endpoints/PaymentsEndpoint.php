@@ -14,6 +14,8 @@
 
 namespace NeuralForms\Rest\Endpoints;
 
+defined( 'ABSPATH' ) || exit;
+
 use NeuralForms\Core\Capabilities;
 use NeuralForms\Payments\PaymentProviderRegistry;
 use NeuralForms\Payments\PaymentRepository;

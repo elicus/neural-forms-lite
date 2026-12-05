@@ -22,6 +22,8 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 final class PaymentStatus {
 
 	const ATTEMPT_STATUSES = array( 'pending', 'processing', 'paid', 'failed', 'expired', 'replaced', 'refunded', 'partially_refunded' );

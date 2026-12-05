@@ -9,6 +9,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 final class QuoteNumbering {
 
 	const OPTION_PREFIX = 'neural_forms_quote_seq_';

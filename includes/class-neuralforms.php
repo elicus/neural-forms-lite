@@ -82,17 +82,6 @@ final class NeuralForms {
 			// Pre-deactivation data-retention page (0.2.0). Hidden
 			// submenu + plugin row action; never auto-redirects.
 			\NeuralForms\Admin\DeactivationPage::boot();
-			\NeuralForms\Admin\ReviewNotice::boot(
-				array(
-					'id'            => 'neural_forms_lite',
-					'name'          => 'Neural Forms',
-					'slug'          => 'neural-forms-lite',
-					'version'       => NEURAL_FORMS_LITE_VERSION,
-					'pages'         => array( 'neural-forms' ),
-					'exclude'       => array( \NeuralForms\Admin\DeactivationPage::PAGE_SLUG ),
-					'subscribe_url' => 'https://neuralforms.ai/wp-json/nf/v1/subscribe',
-				)
-			);
 		}
 	}
 

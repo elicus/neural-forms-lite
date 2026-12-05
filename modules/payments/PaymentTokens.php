@@ -7,13 +7,15 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 final class PaymentTokens {
 
 	public static function new_seed(): string {
 		try {
 			return bin2hex( random_bytes( 32 ) );
 		} catch ( \Throwable $e ) {
-			return hash( 'sha256', uniqid( (string) mt_rand(), true ) . microtime( true ) );
+			return hash( 'sha256', uniqid( (string) wp_rand(), true ) . microtime( true ) );
 		}
 	}
 

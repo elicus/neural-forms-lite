@@ -4,7 +4,7 @@ Tags: ai form builder, multi-step form, contact form, form builder, lead inbox
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,7 @@ Most form plugins stop at collecting submissions. Neural Forms starts there. Eve
 * Native Gutenberg block with 150+ styling attributes
 * Shortcode support: [neural-forms id="42"]
 * Form template library: pick a template, click once, your form is live
+* Create form with Neural AI: describe a form in plain English and AI builds it (uses AI credits)
 * Email-style lead inbox with status, starring, search, and date filters
 * Per-form views, bulk actions, and keyboard shortcuts
 * Per-entry message thread for replies
@@ -86,7 +87,6 @@ Need more? [Neural Forms Pro](https://neuralforms.ai/pricing/) adds:
 
 * 7,500 to 25,000 AI credits per year (resets with renewal)
 * Automatic AI analysis of every new submission, with per-form processing modes
-* AI form generation: describe a form in plain English, AI builds it
 * Smart spam detection with adjustable threshold
 * Reanalyze, regenerate, and polish AI drafts
 * Site profile scraper for context-aware AI
@@ -107,97 +107,77 @@ Neural Forms is built by Elicus, building plugins for WordPress since 2015. Our 
 
 Full documentation is available at [neuralforms.ai/documentation](https://neuralforms.ai/documentation/).
 
-= External Services =
+== External services ==
 
-This plugin connects to external third-party services. Most connections require explicit opt-in (entering an API key or selecting a service). One service (the template library) is contacted when you open the Templates screen to fetch the list of available form templates. The disclosures below describe each service, what data is sent, when, and why.
+Neural Forms works without any outside service. The services below are used only when you turn on the feature that needs them. Each entry says what is sent and when.
 
-**Neural Forms API**
+= Neural Forms Cloud (api.neuralforms.ai) =
 
-When you enable AI features and enter a Neural Forms API key in Settings, the plugin sends form submission content (the text your visitors enter) and form field metadata to the Neural Forms API at api.neuralforms.ai for AI analysis. This includes generating submission summaries, categories, priority scores, and draft replies. No data is sent unless you have enabled AI and provided an API key. The plugin never sends IP addresses, WordPress admin credentials, or WordPress core data to this service.
+Used only after you enter a Neural Forms API key in Settings and turn on AI. When you analyze an entry, the plugin sends the text of that submission, the form's field labels and your API key, so the AI can write a summary, category, priority and draft reply. When you regenerate, polish or translate a draft, that draft is sent too. When you use "Create form with Neural AI", the prompt you typed is sent. Every request also carries your site address and the Neural Forms version (form generation adds the WordPress version), used to identify the installation and check compatibility. "Test connection" and the credit display send your API key to read your plan and balance. Visitor IP addresses and browser details are never sent, and fields marked "Exclude from AI" are removed first.
 
-* Service URL: [https://api.neuralforms.ai](https://api.neuralforms.ai)
-* Service website: [https://neuralforms.ai](https://neuralforms.ai)
+* Service: [https://api.neuralforms.ai](https://api.neuralforms.ai)
 * Terms of Service: [https://neuralforms.ai/terms-and-conditions/](https://neuralforms.ai/terms-and-conditions/)
 * Privacy Policy: [https://neuralforms.ai/privacy-policy/](https://neuralforms.ai/privacy-policy/)
 
-**Neural Forms Template Library**
+= Neural Forms Template Library (templates.neuralforms.ai) =
 
-When you open the Templates screen in Neural Forms, the plugin connects to the template library at templates.neuralforms.ai to fetch the catalog of available form templates. When you click to import a specific template, the plugin fetches that template's content from the same host. The plugin sends the template ID and the builder type (block-editor) with each request. No form submission data, no visitor data, no WordPress admin information, and no API keys are sent. The catalog is cached locally for 6 hours to reduce remote requests. The host is fixed to templates.neuralforms.ai by default and validated against an allowlist before every request.
+When you open the template library, the plugin downloads the list of form templates; when you pick one, it downloads that template. The plugin's requests carry only the builder type (block editor) and the template id; no submissions, visitor data or API keys. While the library is open, your browser also loads the template preview images from the same host, which then sees your IP address, browser details and your site's address as the referring page. The list is cached for 6 hours.
 
-* Service URL: [https://templates.neuralforms.ai](https://templates.neuralforms.ai)
-* Service website: [https://neuralforms.ai](https://neuralforms.ai)
+* Service: [https://templates.neuralforms.ai](https://templates.neuralforms.ai)
 * Terms of Service: [https://neuralforms.ai/terms-and-conditions/](https://neuralforms.ai/terms-and-conditions/)
 * Privacy Policy: [https://neuralforms.ai/privacy-policy/](https://neuralforms.ai/privacy-policy/)
 
-**Cloudflare Turnstile**
+= Cloudflare Turnstile =
 
-When you select Cloudflare Turnstile as your CAPTCHA provider and configure your site and secret keys, the plugin loads the Turnstile challenge script on pages with forms and verifies visitor responses server-side via the Cloudflare API. This service is used only when Turnstile is selected as the CAPTCHA provider in Settings.
+Only when Turnstile is chosen as the CAPTCHA in Settings. Pages with a form load the Turnstile script from challenges.cloudflare.com, which receives the visitor's IP address and browser details. On submit, the plugin sends the visitor's challenge token, your secret key and the visitor's IP address to Cloudflare to check it.
 
-* Service website: [https://www.cloudflare.com/products/turnstile/](https://www.cloudflare.com/products/turnstile/)
 * Terms of Service: [https://www.cloudflare.com/website-terms/](https://www.cloudflare.com/website-terms/)
 * Privacy Policy: [https://www.cloudflare.com/privacypolicy/](https://www.cloudflare.com/privacypolicy/)
 
-**hCaptcha**
+= hCaptcha =
 
-When you select hCaptcha as your CAPTCHA provider and configure your site and secret keys, the plugin loads the hCaptcha challenge script on pages with forms and verifies visitor responses server-side via the hCaptcha API. This service is used only when hCaptcha is selected as the CAPTCHA provider in Settings.
+Only when hCaptcha is chosen as the CAPTCHA in Settings. Pages with a form load the hCaptcha script from js.hcaptcha.com, which receives the visitor's IP address and browser details. On submit, the plugin sends the visitor's challenge token, your site and secret keys and the visitor's IP address to api.hcaptcha.com to check it.
 
-* Service website: [https://www.hcaptcha.com/](https://www.hcaptcha.com/)
 * Terms of Service: [https://www.hcaptcha.com/terms](https://www.hcaptcha.com/terms)
 * Privacy Policy: [https://www.hcaptcha.com/privacy](https://www.hcaptcha.com/privacy)
 
-**Google reCAPTCHA v2 and v3**
+= Google reCAPTCHA v2 and v3 =
 
-When you select Google reCAPTCHA v2 or v3 as your CAPTCHA provider and configure your site and secret keys, the plugin loads the reCAPTCHA script on pages with forms and verifies visitor responses server-side via the Google API. reCAPTCHA v3 runs invisibly and returns a score for each submission. This service is used only when reCAPTCHA v2 or v3 is selected as the CAPTCHA provider in Settings.
+Only when reCAPTCHA v2 or v3 is chosen as the CAPTCHA in Settings. Pages with a form load the reCAPTCHA script from www.google.com, which receives the visitor's IP address and browser details (v3 also watches page interaction to score the visit). On submit, the plugin sends the visitor's token, your secret key and the visitor's IP address to Google to check it.
 
-* Service website: [https://www.google.com/recaptcha/](https://www.google.com/recaptcha/)
 * Terms of Service: [https://policies.google.com/terms](https://policies.google.com/terms)
 * Privacy Policy: [https://policies.google.com/privacy](https://policies.google.com/privacy)
 
-**Akismet**
+= Akismet =
 
-When the Akismet plugin is installed and connected on your site and you turn on "Check submissions with Akismet" for a form, each submission of that form (name, email, website, text fields, the visitor's IP address, browser user agent and the page URL) is sent to Akismet through the Akismet plugin to check for spam. When you later mark an entry as spam or not spam, that entry is sent again so Akismet can learn. Nothing is sent for forms where the option is off.
+Only when the Akismet plugin is connected and you turn on "Check submissions with Akismet" for a form. Each submission of that form (name, email, website, text answers, the visitor's IP address, browser details and the page address) is sent to Akismet through the Akismet plugin to check for spam. When you later mark such an entry as spam or not spam, it is sent again so Akismet can learn.
 
-* Service website: [https://akismet.com/](https://akismet.com/)
 * Terms of Service: [https://akismet.com/tos/](https://akismet.com/tos/)
 * Privacy Policy: [https://automattic.com/privacy/](https://automattic.com/privacy/)
 
-**Neural Forms email tips**
+= Neural Forms product news (Elicus) =
 
-Seven days after activation, administrators see a notice offering setup tips and release news by email. Only when you click "Send me tips", the plugin sends the email address you entered, the plugin name and version and your site address to neuralforms.ai to sign you up. Nothing is sent if you don't click it.
+On the plugin's own admin pages, an administrator can choose to sign up for product news by email. The boxes start unticked and the form can be dismissed. Only when they tick the boxes and press Subscribe, the email address entered, the names of the installed Neural Forms plugins, the consent flag and a random request id (used to avoid duplicate sign-ups) are sent to https://subscribe.elicus.com/v1. Nothing about the site is sent, and nothing is sent automatically. A confirmation email comes first.
 
-* Service URL: [https://neuralforms.ai](https://neuralforms.ai)
 * Terms of Service: [https://neuralforms.ai/terms-and-conditions/](https://neuralforms.ai/terms-and-conditions/)
 * Privacy Policy: [https://neuralforms.ai/privacy-policy/](https://neuralforms.ai/privacy-policy/)
 
-== Source Code and Build Instructions ==
+= Not used by this plugin =
 
-Neural Forms ships pre-built JavaScript and CSS files in `modules/admin/build/` so the plugin works on a clean WordPress install without a Node toolchain. The compiled/generated files are:
+This plugin does not connect to Stripe, PayPal, Square, Mailchimp, HubSpot, Zapier, WhatsApp or Google Forms. Those connections are made only by the separate Neural Forms Pro add-on, and only after you connect them there.
 
-* `modules/admin/build/index.js`: admin React SPA (Forms, Entries, Stats, Settings)
-* `modules/admin/build/index.css` and `modules/admin/build/index-rtl.css`: admin styles
-* `modules/admin/build/block.js`: Gutenberg block (`neural-forms/form`) editor script
-* `modules/admin/build/index.asset.php` and `modules/admin/build/block.asset.php`: auto-generated WordPress dependency manifests
+== Source code and building ==
 
-The complete, human-readable source for every generated file above is included inside this plugin package under:
+The admin screens and blocks ship as compiled files in `modules/admin/build/`. Their full, readable source is inside this plugin: `modules/admin/src/`, with `modules/admin/package.json`, `modules/admin/package-lock.json` and `modules/admin/webpack.split.config.js` (built with `@wordpress/scripts`, no obfuscation). The front-end files `modules/frontend/assets/js/form-submit.js` and `modules/frontend/assets/css/form.css` are not compiled.
 
-* `modules/admin/src/`: React + CSS source (admin SPA entry, block entry, screens, components, styles)
-* `modules/admin/package.json`: npm dependency list and build scripts
-* `modules/admin/package-lock.json`: exact dependency versions (lockfile)
-* `modules/admin/webpack.config.js`: webpack configuration (extends `@wordpress/scripts`)
+Source code: [https://github.com/elicus/neural-forms-lite](https://github.com/elicus/neural-forms-lite) (tag 1.3.0 for this release)
 
-`modules/admin/build/index.js` is built from `modules/admin/src/index.js` and the modules it imports. `modules/admin/build/block.js` is built from `modules/admin/src/block-index.js`. Both are bundled by `@wordpress/scripts` (webpack + Babel) using the entry points declared in `modules/admin/webpack.config.js`. No obfuscation, packing, or encoding step is applied.
+To build: install Node.js 18 or newer, then in `modules/admin` run
 
-To rebuild the generated assets from source:
-
-1. Install Node.js 18 or newer and npm.
-2. Open a terminal in the plugin directory.
-3. Run:
-
-`cd modules/admin`
 `npm install`
 `npm run build`
 
-This regenerates the files in `modules/admin/build/` from `modules/admin/src/`.
+This rebuilds every file in `modules/admin/build/`. Each screen can also be built alone, for example `npm run build:entries`.
 
 == Installation ==
 
@@ -230,11 +210,11 @@ No. The form builder, lead inbox, template library, email notifications, CAPTCHA
 
 = What data does the AI feature send to your servers? =
 
-When AI is enabled, the plugin sends the form submission text (the visitor's answers) and the form schema (field types and labels) to the Neural Forms API at api.neuralforms.ai. No IP addresses, no WordPress admin emails, and no WordPress core data are sent. Full [Privacy Policy](https://neuralforms.ai/privacy-policy/).
+When AI is enabled, the plugin sends the submission text (the visitor's answers) and the form's field labels to the Neural Forms API at api.neuralforms.ai, with your site address and the plugin version. Visitor IP addresses, browser details and admin emails are never sent, and fields marked "Exclude from AI" are removed first. See External services above. Full [Privacy Policy](https://neuralforms.ai/privacy-policy/).
 
 = What data does the template library send to your servers? =
 
-When you open the Templates screen, the plugin connects to templates.neuralforms.ai to fetch the catalog of available form templates. When you click to import a template, the plugin fetches that template's content. The plugin sends only the template ID and builder type with each request. No form submission data, no visitor data, no WordPress admin information, and no API keys are sent. The catalog is cached locally for 6 hours to minimize remote requests.
+When you open the Templates screen, the plugin connects to templates.neuralforms.ai to fetch the catalog of available form templates. When you click to import a template, the plugin fetches that template's content. The plugin sends only the builder type and template ID, and your browser loads the preview images from the same host. No submission data, visitor data or API keys are sent. The catalog is cached locally for 6 hours to minimize remote requests.
 
 = Is Neural Forms GDPR friendly? =
 
@@ -282,7 +262,7 @@ Full documentation is available at [neuralforms.ai/documentation](https://neural
 
 == Changelog ==
 
-= 1.3.0 - Unreleased =
+= 1.3.0 - 2026-12-05 =
 
 * Added: hCaptcha and invisible reCAPTCHA v3 spam protection.
 * Added: Check submissions with Akismet (per form, needs the Akismet plugin).
@@ -293,7 +273,9 @@ Full documentation is available at [neuralforms.ai/documentation](https://neural
 * Improved: Create form with Neural AI can use the new fields.
 * Changed: Switching CAPTCHA provider now asks for that provider's keys.
 * Changed: Removed the Processing health card from Settings.
-* Added: A one-time notice asking for a review, with an optional email signup for setup tips.
+* Added: An optional email sign-up for product news and a review request, both easy to dismiss.
+* Security: Small hardening (direct file access, logo downloads for quote PDFs).
+* Changed: The readme now explains every outside service the plugin can use.
 
 = 1.2.0 - 2026-11-23 =
 

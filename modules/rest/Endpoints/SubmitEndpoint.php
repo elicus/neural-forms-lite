@@ -263,7 +263,7 @@ class SubmitEndpoint {
 		// of the real cause. CONTENT_LENGTH is still set, so compare it to
 		// the server cap and report a size error up front.
 		$content_type   = (string) ( $request->get_header( 'Content-Type' ) ?? '' );
-		$content_length = (int) ( $_SERVER['CONTENT_LENGTH'] ?? 0 );
+		$content_length = isset( $_SERVER['CONTENT_LENGTH'] ) ? absint( wp_unslash( $_SERVER['CONTENT_LENGTH'] ) ) : 0;
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		if ( empty( $_FILES ) && empty( $raw_body ) && $content_length > 0
 			&& strpos( $content_type, 'multipart/form-data' ) !== false
@@ -2471,7 +2471,7 @@ class SubmitEndpoint {
 	private function get_submission_params( WP_REST_Request $request ): array {
 		$content_type = $request->get_header( 'Content-Type' ) ?? '';
 
-		if ( str_contains( $content_type, 'multipart/form-data' ) ) {
+		if ( false !== strpos( $content_type, 'multipart/form-data' ) ) {
 			// For multipart requests, WordPress parses text fields into body params.
 			// File fields arrive separately in $_FILES.
 			return $request->get_body_params() ?? array();

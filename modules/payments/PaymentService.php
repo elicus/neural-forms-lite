@@ -15,6 +15,8 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 use NeuralForms\Core\Capabilities;
 use NeuralForms\Core\Logger;
 use NeuralForms\Forms\FormRepository;
@@ -432,7 +434,8 @@ final class PaymentService {
 			$tmp = wp_tempnam( 'invoice.pdf' );
 			if ( $tmp ) {
 				$named = dirname( $tmp ) . '/' . strtolower( preg_replace( '/[^A-Za-z0-9\-]+/', '-', $number ) ) . '.pdf';
-				if ( ! file_exists( $named ) && @rename( $tmp, $named ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+				if ( ! file_exists( $named ) ) {
+					wp_delete_file( $tmp );
 					$tmp = $named;
 				}
 				file_put_contents( $tmp, $pdf ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents

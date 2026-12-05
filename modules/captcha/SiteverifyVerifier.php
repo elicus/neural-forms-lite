@@ -75,8 +75,10 @@ abstract class SiteverifyVerifier implements CaptchaVerifierInterface {
 		$response = wp_remote_post(
 			$this->verify_url(),
 			array(
-				'timeout' => 5,
-				'body'    => $body,
+				'timeout'    => 5,
+				// WordPress's default user agent carries the site address.
+				'user-agent' => 'NeuralForms',
+				'body'       => $body,
 			)
 		);
 

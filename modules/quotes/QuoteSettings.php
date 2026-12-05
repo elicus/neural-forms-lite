@@ -11,6 +11,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 final class QuoteSettings {
 
 	const OPTION = 'neural_forms_quote_settings';
@@ -100,12 +102,12 @@ final class QuoteSettings {
 	}
 
 	private static function text( string $s, int $max ): string {
-		$s = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $s ) : trim( strip_tags( $s ) );
+		$s = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $s ) : trim( preg_replace( '/<[^>]*>/', '', $s ) );
 		return mb_substr( $s, 0, $max );
 	}
 
 	private static function multiline( string $s, int $max ): string {
-		$s = function_exists( 'sanitize_textarea_field' ) ? sanitize_textarea_field( $s ) : trim( strip_tags( $s ) );
+		$s = function_exists( 'sanitize_textarea_field' ) ? sanitize_textarea_field( $s ) : trim( preg_replace( '/<[^>]*>/', '', $s ) );
 		return mb_substr( $s, 0, $max );
 	}
 }

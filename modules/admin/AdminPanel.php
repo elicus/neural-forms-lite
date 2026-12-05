@@ -95,6 +95,11 @@ class AdminPanel {
 		}
 		remove_all_actions( 'admin_notices' );
 		remove_all_actions( 'all_admin_notices' );
+		// The shared Elicus sign-up / review notice (includes/elicus-notices)
+		// is ours and is meant for exactly these screens, so it stays.
+		if ( class_exists( 'Elicus_Notices' ) ) {
+			add_action( 'admin_notices', array( 'Elicus_Notices', 'admin_notices' ) );
+		}
 	}
 
 	// Menus
@@ -283,6 +288,8 @@ class AdminPanel {
 	public static function render_page(): void {
 		?>
 		<div class="wrap">
+			<?php // WordPress moves admin notices to just after this; without it they land under the React page title. ?>
+			<hr class="wp-header-end">
 			<div id="neural-forms-app"></div>
 		</div>
 		<?php
@@ -298,6 +305,8 @@ class AdminPanel {
 		$bundle_missing = ! file_exists( NEURAL_FORMS_PATH . 'modules/admin/build/results.js' );
 		?>
 		<div class="wrap">
+			<?php // WordPress moves admin notices to just after this; without it they land under the React page title. ?>
+			<hr class="wp-header-end">
 			<?php if ( $bundle_missing ) : ?>
 				<div class="notice notice-warning"><p>
 					<strong><?php esc_html_e( 'Neural Forms: Results bundle not built.', 'neural-forms-lite' ); ?></strong>

@@ -6,6 +6,8 @@
 
 namespace NeuralForms\Payments;
 
+defined( 'ABSPATH' ) || exit;
+
 final class PaymentsBoot {
 
 	const RECONCILE_HOOK = 'neural_forms_payment_reconcile';

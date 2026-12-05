@@ -942,25 +942,62 @@ prevents overflow without needing `overflow: hidden` anywhere.
   returned but not drawn yet.
 - Tests: `tests/FormViewsTest.php`.
 
-### Review + email tips notice (owner request 2026-12-03, free in Lite)
+### WordPress.org review rules (after the Blocks and Addons closure, 2026-12-04)
 
-- `Admin\ReviewNotice` + `modules/admin/review-notice.js`, booted from
-  `boot_admin()` with a config (id `neural_forms_lite`), activation time
-  from `Activator` (`record_activation()`, never reset) or the first admin
-  load after an update. State in option `neural_forms_lite_review_notice`
-  `{ activated, snoozed, until, done, subscribed }`, deleted on uninstall.
-- 7 days after activation, `manage_options` only, Plugins screen + `page=
-  neural-forms*` (not the deactivation page). Registers at
-  `in_admin_header` PHP_INT_MAX because `AdminPanel::
-  suppress_third_party_notices()` strips admin_notices at 1000.
-- Maybe later / X → 30 days → once more without Maybe later (X = never) →
-  never. Pure rules `is_due()` / `apply_choice()`.
-- The ONLY outgoing request is "Send me tips": admin-ajax (nonce + cap) →
-  `wp_remote_post` JSON `{ email, plugin, plugin_version, site }` to
-  `https://neuralforms.ai/wp-json/nf/v1/subscribe`, success only on
-  `200 {"ok":true}`. Disclosed in readme External Services.
-- The file is portable (config-driven); the kit for the other plugins is
-  `docs/review-notice-kit/README.md`. Tests: `tests/ReviewNoticeTest.php`.
+WordPress.org closed WPMozo Blocks and Addons and will apply the same
+checks to Lite at its next review. Keep all of these true
+(`tests/WporgReadmeRulesTest.php` checks most of them):
+
+- readme has TOP-LEVEL `== External services ==` (a `= … =` subsection
+  inside the Description does not count) listing every outside call:
+  what is sent, when, terms + privacy links that open. Pro-only services
+  are named under "Not used by this plugin". Any new `wp_remote_*`,
+  remote script or remote image needs an entry first.
+- Requests whose entry says "no site data" set their own `user-agent`
+  (WordPress's default carries the site address): TemplateLibrary,
+  SiteverifyVerifier, the Elicus library.
+- `== Source code and building ==` points at the public repo with the
+  release tag, names `webpack.split.config.js`, and the build must
+  reproduce `modules/admin/build/` (src ships in the plugin).
+- Description as WordPress.org counts it (Description + every unknown
+  section) stays at or under 2,200 words.
+- No `?rate=5` / "5 stars" review links anywhere.
+- Every shipped PHP file has `defined( 'ABSPATH' ) || exit;` (after the
+  namespace line).
+- Plugin Check (both rulesets) reports nothing on the whole plugin;
+  explain any `phpcs:ignore` with a comment.
+- Admin-entered URLs fetched server-side use `wp_safe_remote_get()`.
+
+### Email sign-up + review request: shared Elicus library (2026-12-04)
+
+- `includes/elicus-notices/` is the shared library from the private repo
+  `elicus/elicus-product-notices` (v1.0.0), copied **unchanged** — never
+  edit it here; changes go to that repo as a new version, then re-copy into
+  Lite AND Pro. Its `RULES.md` is binding (only outgoing call is
+  `POST https://subscribe.elicus.com/v1` with exactly email / product /
+  also / consent / request_id / hp, UA `Elicus-Notices/1.0`, nothing
+  pre-ticked, no rating steering, `== External services ==` entry).
+- Registered in `neural-forms-lite.php` (and Pro's main file) from an
+  `after_setup_theme` priority-0 callback — the library reads
+  registrations at priority 1, and `__()` at file load would trip WP 6.7's
+  early-translation notice. The `require` of `bootstrap.php` stays top level.
+- Library 1.1.0 (2026-12-05, owner decision): Lite registers `'together' => true`, so the
+  email sign-up and the review request show on the same page when both are due (rule 9
+  exception, off by default for other products). Pro has no review link and doesn't set it.
+- Screens = Lite's own pages (`toplevel_page_neural-forms`,
+  `neural-forms_page_neural-forms-{entries,quotes,payments,results,stats,
+  integrations,settings,migration}`), never the deactivation pages. Pro has
+  no pages of its own, so it registers the same list (family
+  `neural-forms`, no review link). Add a new submenu's screen id to BOTH.
+- `AdminPanel::suppress_third_party_notices()` strips `admin_notices` on our
+  screens, then re-adds `Elicus_Notices::admin_notices`.
+- State is the SHARED option `elicus_notices` — never delete it in
+  `uninstall.php` (other Elicus products use it). Local testing:
+  `ELICUS_NOTICES_DEBUG` / `ELICUS_SUBSCRIBE_API` constants.
+- The repo README says not to ship it in a product release until the owner
+  announces it.
+- Tests: `tests/ElicusNoticesWiringTest.php` (also checks Pro's copy is
+  byte-identical).
 
 ### Drop-off analytics (1.3.0, report is Pro via `form_dropoff_analytics`)
 

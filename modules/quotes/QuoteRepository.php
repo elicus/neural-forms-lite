@@ -10,6 +10,8 @@
 
 namespace NeuralForms\Quotes;
 
+defined( 'ABSPATH' ) || exit;
+
 final class QuoteRepository {
 
 	const STATUSES = array( 'draft', 'issued', 'expired', 'superseded' );
@@ -117,7 +119,8 @@ final class QuoteRepository {
 		}
 		$args[] = $id;
 		$args[] = $from;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared
+		// SET is built from %s / %d pairs + the two WHERE values, all in $args; the sniff cannot count them.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		$r = $wpdb->query( $wpdb->prepare( 'UPDATE ' . self::table() . ' SET ' . implode( ', ', $set ) . ' WHERE id = %d AND status = %s', $args ) );
 		return false !== $r && $r > 0;
 	}
