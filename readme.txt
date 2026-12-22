@@ -16,6 +16,8 @@ Neural Forms is a WordPress form plugin with a built-in lead inbox. Build forms 
 
 Most form plugins stop at collecting submissions. Neural Forms starts there. Every submission lands in your lead inbox with a status, a star, and (optionally) an AI-generated summary, category, priority score, and a draft reply ready to send.
 
+https://www.youtube.com/watch?v=noywVRt5Vr0
+
 [View Live Demo](https://neuralforms.ai)
 
 = What's Included =
